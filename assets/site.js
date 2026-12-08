@@ -60,6 +60,38 @@
     if (a.href.indexOf('tel:') === 0) track('call_click');
     else if (a.href.indexOf('https://wa.me/') === 0) track('whatsapp_click');
   });
+  // door-sign designer: live preview, then the choices go to WhatsApp
+  var sign = document.getElementById('sign');
+  if (sign) {
+    var plate = document.querySelector('.designer .plate'), nm = plate.querySelector('b'), ln = plate.querySelector('small');
+    var pick = function (name) { return sign.querySelector('input[name=' + name + ']:checked'); };
+    var shrink = function (el, start, min) {
+      var size = start;
+      el.style.fontSize = size + 'cqw';
+      while (el.scrollWidth > el.clientWidth + 1 && size > min) { size -= 0.3; el.style.fontSize = size + 'cqw'; }
+    };
+    var paint = function () {
+      var font = pick('font').value;
+      plate.className = 'plate ' + pick('style').value + ' ' + font + (sign.led.checked ? ' lit' : '');
+      nm.textContent = sign.sn.value.trim() || 'השם שלכם';
+      ln.textContent = sign.sl.value.trim();
+      shrink(nm, font === 'hand' ? 11 : 9.6, 3.6);
+      shrink(ln, 3.9, 2.2);
+    };
+    sign.addEventListener('input', paint);
+    sign.addEventListener('change', paint);
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(paint);
+    if (document.fonts) document.fonts.addEventListener('loadingdone', paint);
+    sign.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = ['היי AGAM, הגעתי ' + src + ' ועיצבתי שלט לדלת. אשמח להצעת מחיר.', 'שם: ' + sign.sn.value.trim(),
+                  'שורה נוספת: ' + (sign.sl.value.trim() || 'ללא'), 'חומר: ' + pick('style').dataset.label,
+                  'גופן: ' + pick('font').dataset.label, 'תאורת LED: ' + (sign.led.checked ? 'כן' : 'לא')].join('\n');
+      track('form_submit');
+      location.href = 'https://wa.me/972525017472?text=' + encodeURIComponent(text);
+    });
+  }
+
   var f = document.getElementById('lead');
   if (!f) return;
   var v = function (id) { return document.getElementById(id).value.trim(); };
@@ -68,7 +100,7 @@
   if (pre) sel.value = pre;
   f.addEventListener('submit', function (e) {
     e.preventDefault();
-    var text = ['היי AGAM, הגעתי ' + src + ' ואשמח להצעת מחיר.', 'שירות: ' + v('s'), 'מה צריך: ' + v('n'),
+    var text = ['היי AGAM, הגעתי ' + src + ' ואשמח להצעת מחיר.', 'שירות: ' + (v('s') || 'לא ברור לי, אשמח להכוונה'), 'מה צריך: ' + v('n'),
                 'עיר: ' + v('c'), 'מתי נוח: ' + (v('t') || 'גמיש')].join('\n');
     track('form_submit');
     location.href = 'https://wa.me/972525017472?text=' + encodeURIComponent(text);
